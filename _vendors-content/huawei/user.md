@@ -1,4 +1,76 @@
----
+const express = require("express");
+const axios = require("axios");
+
+const app = express();
+app.use(express.json());
+
+const TOKEN = process.env.WHATSAPP_TOKEN;
+const PHONE_ID = process.env.PHONE_NUMBER_ID;
+const VERIFY = process.env.VERIFY_TOKEN;
+
+const OWNER = process.env.OWNER_NUMBER;
+
+async function sendMessage(to, message) {
+await axios.post(
+https://graph.facebook.com/v23.0/${PHONE_ID}/messages,
+{
+messaging_product: "whatsapp",
+to,
+type: "text",
+text: { body: message }
+},
+{
+headers: {
+Authorization: Bearer ${TOKEN}
+}
+}
+);
+}
+
+app.get("/webhook", (req, res) => {
+if (
+req.query["hub.verify_token"] === VERIFY
+) {
+return res.send(req.query["hub.challenge"]);
+}
+res.sendStatus(403);
+});
+
+app.post("/webhook", async (req, res) => {
+res.sendStatus(200);
+
+const message =
+req.body.entry?.[0]?.changes?.[0]?.value?.messages?.[0];
+
+if (!message || message.type !== "text") return;
+
+const from = message.from;
+const text = message.text.body.trim();
+
+if (text === "!help") {
+return sendMessage(from,
+"👑 4 乂 HUNTER BOT\n\n!help - Help\n!owner - Owner\n!ping - Bot Status"
+);
+}
+
+if (text === "!owner") {
+return sendMessage(from, "👑 Bot Owner: Admin");
+}
+
+if (text === "!ping") {
+return sendMessage(from, "4 乂 HUNTER is Online 🤖");
+}
+
+if (from === OWNER && text === "!status") {
+return sendMessage(from, "Admin Command Accepted ✅");
+}
+
+await sendMessage(from,
+"🤖 4 乂 HUNTER: তোমার মেসেজ পেয়েছি!"
+);
+});
+
+app.listen(process.env.PORT || 3000);---
 manufacturer:
     - huawei
 
